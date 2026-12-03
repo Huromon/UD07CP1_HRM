@@ -21,6 +21,30 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".PeliculaActivity"
+            android:exported="true"
+            android:label="@string/app_name_peliculas"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".DetallePeliculaActivity"
+            android:exported="false"
+            android:label="@string/titulo_detalle_pelicula"
+            android:parentActivityName=".MainActivity" />
+
+        <activity
+            android:name=".EditarNombrePeliculaActivity"
+            android:exported="false"
+            android:label="@string/titulo_editar_nombre"
+            android:windowSoftInputMode="adjustResize" />
     </application>
 
 </manifest>

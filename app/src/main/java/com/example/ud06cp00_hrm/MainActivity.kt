@@ -1,22 +1,54 @@
 package com.example.ud06cp00_hrm
 
+import android.app.Activity
+import android.content.Intent
 import android.os.Bundle
+import android.view.Menu
+import android.view.MenuItem
+import android.view.View
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.PopupMenu
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.DefaultItemAnimator
 import androidx.recyclerview.widget.LinearLayoutManager
-import com.example.ud06cp00_hrm.adapter.PersonaAdapter
+import com.example.ud06cp00_hrm.adapter.PeliculaAdapter
 import com.example.ud06cp00_hrm.databinding.ActivityMainBinding
 
 
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private lateinit var layoutManager: LinearLayoutManager
-    private lateinit var adapter: PersonaAdapter
-    private var listaPersona: List<Persona> = emptyList()
+    private lateinit var adapter: PeliculaAdapter
+    private var listaPelicula: List<Pelicula> = emptyList()
+
+    private val editarNombreLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val data = result.data
+            if (data != null) {
+                val id = data.getLongExtra(EditarNombrePeliculaActivity.EXTRA_ID_PELICULA, -1L)
+                val nuevoNombre = data
+                    .getStringExtra(EditarNombrePeliculaActivity.EXTRA_NUEVO_NOMBRE)
+                    .orEmpty()
+                    .trim()
+                val pelicula = listaPelicula.firstOrNull { it.id == id }
+                if (pelicula != null && nuevoNombre.isNotEmpty()) {
+                    actualizarPelicula(pelicula.copy(nombre = nuevoNombre))
+                    Toast.makeText(
+                        this,
+                        R.string.pelicula_nombre_actualizado,
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -28,7 +60,9 @@ class MainActivity : AppCompatActivity() {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
             insets
         }
-        listaPersona = PersonaProvider.cargarPersonas()
+        setSupportActionBar(binding.toolbar)
+        binding.swipeRefresh.setOnRefreshListener { recargarLista() }
+        listaPelicula = PeliculaProvider.listaCarga.toList()
         layoutManager = LinearLayoutManager(this)
         binding.rvPersonas.layoutManager = layoutManager
         binding.rvPersonas.setHasFixedSize(true)
@@ -36,32 +70,124 @@ class MainActivity : AppCompatActivity() {
         /* binding.rvPersonas.addItemDecoration(
              DividerItemDecoration(this, DividerItemDecoration.VERTICAL)
          )*/
-        adapter = PersonaAdapter { persona -> onItemSelected(persona) }
-        binding.rvPersonas.adapter = adapter
-        adapter.submitList(listaPersona)
-    }
-
-    private fun onItemSelected(persona: Persona) {
-        Toast.makeText(this, "Has pulsado sobre ${persona.nombre}", Toast.LENGTH_SHORT).show()
-    }
-
-
-
-
-
-    private fun addPersona() {
-        val nuevaPersona = Persona(
-            nombre = "Nueva Persona ${listaPersona.size + 1}",
-            descripcion = "Desconocida",
-            imagen = R.drawable.chica01,
-            fecha = TODO(),
-            correo = TODO(),
-            telefono = TODO(),
-            ciudad = TODO(),
+        adapter = PeliculaAdapter(
+            onClickListener = { pelicula -> onItemSelected(pelicula) },
+            onLongClickListener = { pelicula, view -> mostrarMenuContextual(pelicula, view) },
         )
-        listaPersona = listaPersona + nuevaPersona
-        adapter.submitList(listaPersona) {
-            layoutManager.scrollToPosition(listaPersona.size - 1)
+        binding.rvPersonas.adapter = adapter
+        adapter.submitList(listaPelicula)
+    }
+
+    /**
+     * Abre la pantalla de detalle con toda la información de la película.
+     */
+    private fun onItemSelected(pelicula: Pelicula) {
+        val intent = Intent(this, DetallePeliculaActivity::class.java)
+            .putExtra(DetallePeliculaActivity.EXTRA_PELICULA, pelicula)
+        startActivity(intent)
+    }
+
+    /**
+     * Muestra el menú contextual de una película al mantenerla pulsada.
+     */
+    private fun mostrarMenuContextual(pelicula: Pelicula, ancla: View) {
+        val popupMenu = PopupMenu(this, ancla)
+        popupMenu.menuInflater.inflate(R.menu.menu_pelicula_contextual, popupMenu.menu)
+        popupMenu.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                R.id.action_editar_nombre -> {
+                    abrirEdicionNombre(pelicula)
+                    true
+                }
+                R.id.action_eliminar -> {
+                    confirmarEliminarPelicula(pelicula)
+                    true
+                }
+                else -> false
+            }
         }
+        popupMenu.show()
+    }
+
+    /**
+     * Abre la pantalla para editar el nombre y recoge el resultado.
+     */
+    private fun abrirEdicionNombre(pelicula: Pelicula) {
+        val intent = Intent(this, EditarNombrePeliculaActivity::class.java)
+            .putExtra(EditarNombrePeliculaActivity.EXTRA_ID_PELICULA, pelicula.id)
+            .putExtra(EditarNombrePeliculaActivity.EXTRA_NOMBRE_ACTUAL, pelicula.nombre)
+        editarNombreLauncher.launch(intent)
+    }
+
+    private fun confirmarEliminarPelicula(pelicula: Pelicula) {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.dialog_eliminar_titulo)
+            .setMessage(getString(R.string.dialog_eliminar_mensaje, pelicula.nombre))
+            .setPositiveButton(R.string.accion_eliminar) { _, _ -> eliminarPelicula(pelicula) }
+            .setNegativeButton(R.string.accion_cancelar, null)
+            .show()
+    }
+
+    private fun eliminarPelicula(pelicula: Pelicula) {
+        PeliculaProvider.listaCarga.removeAll { it.id == pelicula.id }
+        listaPelicula = PeliculaProvider.listaCarga.toList()
+        adapter.submitList(listaPelicula)
+        Toast.makeText(this, R.string.pelicula_eliminada, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun actualizarPelicula(peliculaActualizada: Pelicula) {
+        val indice = PeliculaProvider.listaCarga.indexOfFirst { it.id == peliculaActualizada.id }
+        if (indice != -1) {
+            PeliculaProvider.listaCarga[indice] = peliculaActualizada
+        }
+        listaPelicula = PeliculaProvider.listaCarga.toList()
+        adapter.submitList(listaPelicula)
+    }
+
+    override fun onCreateOptionsMenu(menu: Menu): Boolean {
+        menuInflater.inflate(R.menu.menu_peliculas, menu)
+        return true
+    }
+
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        return when (item.itemId) {
+            R.id.action_recargar -> {
+                recargarLista()
+                true
+            }
+            R.id.action_limpiar -> {
+                confirmarLimpiarLista()
+                true
+            }
+            else -> super.onOptionsItemSelected(item)
+        }
+    }
+
+    /**
+     * Vuelve a cargar todas las películas originales.
+     */
+    private fun recargarLista() {
+        PeliculaProvider.recargarPeliculas()
+        listaPelicula = PeliculaProvider.listaCarga.toList()
+        adapter.submitList(listaPelicula)
+        binding.swipeRefresh.isRefreshing = false
+        Toast.makeText(this, R.string.lista_recargada, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun confirmarLimpiarLista() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.dialog_limpiar_titulo)
+            .setMessage(R.string.dialog_limpiar_mensaje)
+            .setPositiveButton(R.string.accion_limpiar) { _, _ -> limpiarLista() }
+            .setNegativeButton(R.string.accion_cancelar, null)
+            .show()
+    }
+
+    private fun limpiarLista() {
+        PeliculaProvider.limpiarPeliculas()
+        listaPelicula = emptyList()
+        adapter.submitList(listaPelicula)
+        binding.swipeRefresh.isRefreshing = false
+        Toast.makeText(this, R.string.lista_limpiada, Toast.LENGTH_SHORT).show()
     }
 }

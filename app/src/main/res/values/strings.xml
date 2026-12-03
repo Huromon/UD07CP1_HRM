@@ -1,3 +1,34 @@
 <resources>
     <string name="app_name">UD06CP00_HRM</string>
+    <string name="app_name_peliculas">Películas</string>
+
+    <string name="menu_editar_nombre">Editar nombre</string>
+    <string name="menu_eliminar_pelicula">Eliminar película</string>
+    <string name="menu_recargar">Recargar</string>
+    <string name="menu_limpiar">Limpiar lista</string>
+
+    <string name="titulo_detalle_pelicula">Detalle de la película</string>
+    <string name="titulo_editar_nombre">Editar nombre</string>
+    <string name="dialog_eliminar_titulo">Eliminar película</string>
+    <string name="dialog_eliminar_mensaje">¿Seguro que quieres eliminar «%1$s»?</string>
+    <string name="dialog_limpiar_titulo">Limpiar lista</string>
+    <string name="dialog_limpiar_mensaje">¿Seguro que quieres eliminar todas las películas?</string>
+    <string name="hint_nombre_pelicula">Nombre de la película</string>
+
+    <string name="accion_guardar">Guardar</string>
+    <string name="accion_eliminar">Eliminar</string>
+    <string name="accion_cancelar">Cancelar</string>
+    <string name="accion_volver">Volver</string>
+    <string name="accion_limpiar">Limpiar</string>
+
+    <string name="detalle_duracion">Duración: %1$d min</string>
+    <string name="detalle_fecha">Año: %1$d</string>
+    <string name="detalle_nacionalidad">Nacionalidad: %1$s</string>
+
+    <string name="error_nombre_vacio">El nombre no puede estar vacío</string>
+    <string name="error_pelicula_no_encontrada">No se pudo cargar la película</string>
+    <string name="pelicula_eliminada">Película eliminada</string>
+    <string name="pelicula_nombre_actualizado">Nombre actualizado</string>
+    <string name="lista_recargada">Lista recargada</string>
+    <string name="lista_limpiada">Lista limpiada</string>
 </resources>
